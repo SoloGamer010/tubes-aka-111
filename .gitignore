@@ -1,0 +1,12 @@
+# Dataset CSV lokal (unduh manual dari Kaggle sesuai README)
+data/*.csv
+
+# Binary hasil build
+*.exe
+tubes-aka-111
+
+# File sistem / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

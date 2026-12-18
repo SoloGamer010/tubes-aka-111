@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tubes AKA 111 - Fast Exponentiation vs Naive (Go)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+    .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    select, input, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
+    button { background: #2563eb; border: none; font-weight: 600; cursor: pointer; margin-top: 18px; }
+    button:hover { background: #1d4ed8; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    .card { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .checks { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>Topik 111: Perbandingan Perpangkatan Cepat O(log n) vs Naif O(n)</h2>
+  <p style="color:#94a3b8; margin-top:-8px;">Proyeksi pertumbuhan kunjungan wisata — Backend Go, Dataset Kaggle</p>
+
+  <div class="panel">
+    <div>
+      <label for="destSelect">Destinasi Wisata</label>
+      <select id="destSelect"></select>
+    </div>
+    <div>
+      <label for="scenarioSelect">Skenario Kasus</label>
+      <select id="scenarioSelect">
+        <option value="average">Average Case</option>
+        <option value="best">Best Case</option>
+        <option value="worst">Worst Case</option>
+      </select>
+    </div>
+    <div>
+      <label for="sizesInput">Ukuran Input n (pisah koma)</label>
+      <input id="sizesInput" value="1,10,50,100,500,1000,2500,5000,10000" />
+    </div>
+    <div>
+      <button id="runBtn">Jalankan Benchmark</button>
+    </div>
+  </div>
+
+  <div class="checks">
+    <label><input type="checkbox" class="seriesToggle" data-idx="0" checked /> Naif Iteratif O(n)</label>
+    <label><input type="checkbox" class="seriesToggle" data-idx="1" checked /> Naif Rekursif O(n)</label>
+    <label><input type="checkbox" class="seriesToggle" data-idx="2" checked /> Cepat Iteratif O(log n)</label>
+    <label><input type="checkbox" class="seriesToggle" data-idx="3" checked /> Cepat Rekursif O(log n)</label>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <canvas id="timeChart" height="110"></canvas>
+    </div>
+    <div class="card">
+      <table id="resultTable">
+        <thead>
+          <tr>
+            <th>n</th>
+            <th>Naif Iter (ns)</th>
+            <th>Naif Rec (ns)</th>
+            <th>Cepat Iter (ns)</th>
+            <th>Cepat Rec (ns)</th>
+            <th>Proyeksi Kunjungan</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let chart;
+
+    async function loadDestinations() {
+      const res = await fetch('/api/destinations');
+      const data = await res.json();
+      const sel = document.getElementById('destSelect');
+      sel.innerHTML = data.map(d => `<option value="${d.place_id}">${d.name} (${d.city})</option>`).join('');
+    }
+
+    async function runBenchmark() {
+      const placeId = document.getElementById('destSelect').value;
+      const scenario = document.getElementById('scenarioSelect').value;
+      const sizes = encodeURIComponent(document.getElementById('sizesInput').value);
+      const res = await fetch(`/api/benchmark?place_id=${placeId}&scenario=${scenario}&sizes=${sizes}`);
+      const data = await res.json();
+
+      const labels = data.points.map(p => p.n);
+      const datasets = [
+        { label: 'Naif Iteratif O(n)', data: data.points.map(p => p.naive_iter_ns), borderColor: '#f87171', tension: 0.2 },
+        { label: 'Naif Rekursif O(n)', data: data.points.map(p => p.naive_rec_ns), borderColor: '#fb923c', tension: 0.2 },
+        { label: 'Cepat Iteratif O(log n)', data: data.points.map(p => p.fast_iter_ns), borderColor: '#34d399', tension: 0.2 },
+        { label: 'Cepat Rekursif O(log n)', data: data.points.map(p => p.fast_rec_ns), borderColor: '#60a5fa', tension: 0.2 }
+      ];
+
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById('timeChart'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          scales: {
+            x: { title: { display: true, text: 'Ukuran Input (n)', color: '#cbd5e1' }, ticks: { color: '#cbd5e1' } },
+            y: { title: { display: true, text: 'Running Time (ns)', color: '#cbd5e1' }, ticks: { color: '#cbd5e1' } }
+          },
+          plugins: { legend: { labels: { color: '#e2e8f0' } } }
+        }
+      });
+
+      document.querySelectorAll('.seriesToggle').forEach(cb => {
+        const idx = Number(cb.dataset.idx);
+        chart.setDatasetVisibility(idx, cb.checked);
+        cb.onchange = () => {
+          chart.setDatasetVisibility(idx, cb.checked);
+          chart.update();
+        };
+      });
+      chart.update();
+
+      const tbody = document.querySelector('#resultTable tbody');
+      tbody.innerHTML = data.points.map(p => `
+        <tr>
+          <td>${p.n}</td>
+          <td>${p.naive_iter_ns.toFixed(1)}</td>
+          <td>${p.naive_rec_ns.toFixed(1)}</td>
+          <td>${p.fast_iter_ns.toFixed(1)}</td>
+          <td>${p.fast_rec_ns.toFixed(1)}</td>
+          <td>${Math.round(p.projected_fast).toLocaleString('id-ID')}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runBenchmark);
+    loadDestinations().then(runBenchmark);
+  </script>
+</body>
+</html>
