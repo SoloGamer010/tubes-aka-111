@@ -5,24 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tubes AKA 111 - Fast Exponentiation vs Naive (Go)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
-    .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-    select, input, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
-    button { background: #2563eb; border: none; font-weight: 600; cursor: pointer; margin-top: 18px; }
-    button:hover { background: #1d4ed8; }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-    .card { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: right; }
-    th:first-child, td:first-child { text-align: left; }
-    .checks { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <h2>Topik 111: Perbandingan Perpangkatan Cepat O(log n) vs Naif O(n)</h2>
-  <p style="color:#94a3b8; margin-top:-8px;">Proyeksi pertumbuhan kunjungan wisata — Backend Go, Dataset Kaggle</p>
+  <p class="subtitle">Proyeksi pertumbuhan kunjungan wisata — Backend Go, Dataset Kaggle</p>
 
   <div class="panel">
     <div>
@@ -54,23 +41,25 @@
   </div>
 
   <div class="grid">
-    <div class="card">
+    <div class="card chart-card">
       <canvas id="timeChart" height="110"></canvas>
     </div>
     <div class="card">
-      <table id="resultTable">
-        <thead>
-          <tr>
-            <th>n</th>
-            <th>Naif Iter (ns)</th>
-            <th>Naif Rec (ns)</th>
-            <th>Cepat Iter (ns)</th>
-            <th>Cepat Rec (ns)</th>
-            <th>Proyeksi Kunjungan</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-wrapper">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th>n</th>
+              <th>Naif Iter (ns)</th>
+              <th>Naif Rec (ns)</th>
+              <th>Cepat Iter (ns)</th>
+              <th>Cepat Rec (ns)</th>
+              <th>Proyeksi Kunjungan</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -105,6 +94,7 @@
         data: { labels, datasets },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           scales: {
             x: { title: { display: true, text: 'Ukuran Input (n)', color: '#cbd5e1' }, ticks: { color: '#cbd5e1' } },
             y: { title: { display: true, text: 'Running Time (ns)', color: '#cbd5e1' }, ticks: { color: '#cbd5e1' } }

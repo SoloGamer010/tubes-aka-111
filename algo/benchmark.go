@@ -27,15 +27,24 @@ func measureNs(fn func(float64, int) float64, base float64, exp int, repeats int
 	// Warm-up singkat untuk mengurangi noise awal.
 	sink = fn(base, exp)
 
-	start := time.Now()
 	var last float64
-	for r := 0; r < repeats; r++ {
-		last = fn(base, exp)
+	var elapsed time.Duration
+	const minimumElapsed = time.Millisecond
+
+	for elapsed < minimumElapsed {
+		start := time.Now()
+		for r := 0; r < repeats; r++ {
+			last = fn(base, exp)
+		}
+		elapsed = time.Since(start)
+
+		if elapsed < minimumElapsed {
+			repeats *= 2
+		}
 	}
-	elapsed := time.Since(start).Nanoseconds()
 	sink = last
 
-	return float64(elapsed) / float64(repeats), last
+	return float64(elapsed.Nanoseconds()) / float64(repeats), last
 }
 
 func RunBenchmark(dest Destination, sizes []int, scenario string) BenchmarkResponse {
